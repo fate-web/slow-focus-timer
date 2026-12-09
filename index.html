@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#F7F4EE" id="metaThemeColor" />
+  <title>极简发呆 · 专注钟 | 慢半拍日记</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-serif: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="paper"] {
+      --bg: #F7F4EE;
+      --surface: #FDFBF7;
+      --text: #2C2C2C;
+      --text-sub: #6E6A63;
+      --text-muted: #9B958B;
+      --border: #E4DDD0;
+      --pill-bg: rgba(44, 44, 44, 0.04);
+      --pill-active-bg: #2C2C2C;
+      --pill-active-text: #FDFBF7;
+      --accent: #B87D64;
+      --ring-bg: #EAE3D6;
+      --ring-fg: #B87D64;
+      --shadow: 0 14px 36px rgba(44, 44, 44, 0.06);
+    }
+
+    [data-theme="night"] {
+      --bg: #1A1D24;
+      --surface: #222630;
+      --text: #F5F2EB;
+      --text-sub: #B8BCC6;
+      --text-muted: #848A96;
+      --border: rgba(245, 242, 235, 0.14);
+      --pill-bg: rgba(245, 242, 235, 0.07);
+      --pill-active-bg: #F5F2EB;
+      --pill-active-text: #1A1D24;
+      --accent: #D4A97A;
+      --ring-bg: rgba(245, 242, 235, 0.1);
+      --ring-fg: #D4A97A;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      transition: background-color 0.4s ease, color 0.35s ease;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 18px max(26px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 4px;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .theme-btn {
+      appearance: none;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Center Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* Mode Tabs (发呆 / 专注) */
+    .intent-tabs {
+      display: inline-flex;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .intent-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .intent-btn.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      font-weight: 500;
+    }
+
+    /* Breathing Timer Ring */
+    .timer-ring-wrap {
+      position: relative;
+      width: 224px;
+      height: 224px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-ring-wrap.running::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1px solid var(--accent);
+      opacity: 0.25;
+      animation: breathe 4.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.96); opacity: 0.14; }
+      50% { transform: scale(1.05); opacity: 0.36; }
+    }
+
+    .ring-svg {
+      width: 224px;
+      height: 224px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--ring-bg);
+      stroke-width: 5;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--ring-fg);
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s linear;
+    }
+
+    .timer-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-size: 44px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .timer-status {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    /* Label input */
+    .topic-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 16px;
+      text-align: center;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .topic-input::placeholder {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Duration & Sound Selectors */
+    .selector-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .selector-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .pill-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .pill-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .opt-btn {
+      appearance: none;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      border-radius: 12px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .opt-btn.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      border-color: transparent;
+      font-weight: 500;
+    }
+
+    /* Main Buttons */
+    .btn-row {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-sub);
+      padding: 14px 18px;
+      font-size: 14px;
+    }
+
+    /* Result panel after completion */
+    .done-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      width: 100%;
+      padding: 8px 0;
+    }
+
+    .done-panel.show {
+      display: flex;
+    }
+
+    .done-quote {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      line-height: 1.7;
+      color: var(--text);
+      max-width: 300px;
+    }
+
+    .done-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 22, 27, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .close-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 8px;
+      font-family: inherit;
+    }
+
+    .poster-box {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .poster-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    .save-tip {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    @media (max-height: 640px) {
+      .app-shell { padding-top: 10px; gap: 10px; }
+      .card { padding: 18px 16px; gap: 14px; }
+      .timer-ring-wrap { width: 176px; height: 176px; }
+      .ring-svg { width: 176px; height: 176px; }
+      .timer-digits { font-size: 36px; }
+      .footer-note { display: none; }
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div>
+        <div class="brand-title">极简发呆 · 专注钟</div>
+        <div class="brand-sub" id="statsHeader">累计静心 0 分钟</div>
+      </div>
+      <button type="button" class="theme-btn" id="themeBtn">深夜模式</button>
+    </header>
+
+    <main class="card">
+      <div class="intent-tabs" id="intentTabs">
+        <button type="button" class="intent-btn active" data-intent="focus">专注一会</button>
+        <button type="button" class="intent-btn" data-intent="daydream">发呆一会</button>
+      </div>
+
+      <div class="timer-ring-wrap" id="timerRingWrap">
+        <svg class="ring-svg" viewBox="0 0 220 220">
+          <circle class="ring-track" cx="110" cy="110" r="98" />
+          <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="98" stroke-dasharray="615.75" stroke-dashoffset="0" />
+        </svg>
+        <div class="timer-center">
+          <div class="timer-digits" id="timerDigits">25:00</div>
+          <div class="timer-status" id="timerStatus">准备好了</div>
+        </div>
+      </div>
+
+      <input
+        type="text"
+        id="topicInput"
+        class="topic-input"
+        maxlength="24"
+        placeholder="写下此刻想做的一件事（或留空发呆）"
+        aria-label="本次专注或发呆主题"
+      />
+
+      <div class="selector-group" id="setupControls">
+        <div class="selector-label">时长</div>
+        <div class="pill-grid-4" id="durationGrid">
+          <button type="button" class="opt-btn" data-min="5">5 分钟</button>
+          <button type="button" class="opt-btn" data-min="15">15 分钟</button>
+          <button type="button" class="opt-btn active" data-min="25">25 分钟</button>
+          <button type="button" class="opt-btn" data-min="45">45 分钟</button>
+        </div>
+
+        <div class="selector-label" style="margin-top:6px;">背景白噪音</div>
+        <div class="pill-grid-3" id="soundGrid">
+          <button type="button" class="opt-btn active" data-sound="rain">窗外细雨</button>
+          <button type="button" class="opt-btn" data-sound="fire">深夜壁炉</button>
+          <button type="button" class="opt-btn" data-sound="none">纯静音</button>
+        </div>
+      </div>
+
+      <div class="btn-row" id="controlRow">
+        <button type="button" class="btn btn-primary" id="startBtn">开始</button>
+        <button type="button" class="btn btn-secondary" id="finishEarlyBtn" style="display:none;">提前完成</button>
+      </div>
+
+      <div class="done-panel" id="donePanel">
+        <p class="done-quote" id="doneQuote">这段安静的时间，只属于你自己。</p>
+        <p class="done-meta" id="doneMeta">本次专注 25 分钟 · 窗外细雨</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="makeCardBtn">生成 3:4 专注打卡卡</button>
+          <button type="button" class="btn btn-secondary" id="resetBtn">再来一次</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-note">慢半拍日记 · 极简发呆专注钟</footer>
+  </div>
+
+  <!-- 3:4 Focus Card Modal -->
+  <div class="modal-backdrop" id="posterModal" role="dialog" aria-modal="true" aria-label="专注打卡卡预览">
+    <div class="modal">
+      <div class="modal-top">
+        <span>3:4 专注 / 发呆打卡卡</span>
+        <button type="button" class="close-btn" id="closeModalBtn">关闭</button>
+      </div>
+      <div class="poster-box">
+        <img id="posterImg" alt="专注打卡卡预览" />
+      </div>
+      <button type="button" class="btn btn-primary" id="downloadBtn" style="width:100%">保存卡片 (PNG)</button>
+      <p class="save-tip">手机端也可直接长按上方图片保存相册</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STATS_KEY = 'slow_focus_total_mins_v1';
+      const THEME_KEY = 'slow_focus_theme_v1';
+      const CIRCUMFERENCE = 2 * Math.PI * 98; // ~615.75
+
+      const QUOTES = [
+        '这段安静的时间，只属于你自己。',
+        '不赶时间的时候，时间反而会流向你。',
+        '允许大脑放空一会儿，也是很正经的事。',
+        '世界很吵，幸好你给自己留了这一小段静音。',
+        '慢慢来，今天已经推进了一小步。',
+        '窗外在下雨，心里很安静，这样就很好。',
+        '把注意力收回到呼吸和眼前，就够了。',
+        '发呆不是浪费时间，是在给精神充电。'
+      ];
+
+      let currentTheme = localStorage.getItem(THEME_KEY) || 'paper';
+      let currentIntent = 'focus'; // 'focus' | 'daydream'
+      let selectedMin = 25;
+      let selectedSound = 'rain'; // 'rain' | 'fire' | 'none'
+
+      let totalSeconds = selectedMin * 60;
+      let remainingSeconds = totalSeconds;
+      let timerId = null;
+      let state = 'idle'; // 'idle' | 'running' | 'paused' | 'done'
+      let completedRecord = null;
+      let currentDataUrl = '';
+
+      let audioCtx = null;
+      let noiseNode = null;
+      let fireTimer = null;
+
+      const htmlEl = document.documentElement;
+      const metaThemeColor = document.getElementById('metaThemeColor');
+      const themeBtn = document.getElementById('themeBtn');
+      const statsHeader = document.getElementById('statsHeader');
+      const intentTabs = document.getElementById('intentTabs');
+      const timerRingWrap = document.getElementById('timerRingWrap');
+      const ringProgress = document.getElementById('ringProgress');
+      const timerDigits = document.getElementById('timerDigits');
+      const timerStatus = document.getElementById('timerStatus');
+      const topicInput = document.getElementById('topicInput');
+      const setupControls = document.getElementById('setupControls');
+      const durationGrid = document.getElementById('durationGrid');
+      const soundGrid = document.getElementById('soundGrid');
+      const controlRow = document.getElementById('controlRow');
+      const startBtn = document.getElementById('startBtn');
+      const finishEarlyBtn = document.getElementById('finishEarlyBtn');
+      const donePanel = document.getElementById('donePanel');
+      const doneQuote = document.getElementById('doneQuote');
+      const doneMeta = document.getElementById('doneMeta');
+      const makeCardBtn = document.getElementById('makeCardBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const posterModal = document.getElementById('posterModal');
+      const posterImg = document.getElementById('posterImg');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function getTotalMins() {
+        return parseInt(localStorage.getItem(STATS_KEY) || '0', 10) || 0;
+      }
+
+      function addTotalMins(mins) {
+        const next = getTotalMins() + mins;
+        localStorage.setItem(STATS_KEY, String(next));
+        statsHeader.textContent = `累计静心 ${next} 分钟`;
+      }
+
+      function applyTheme(t) {
+        currentTheme = t;
+        htmlEl.setAttribute('data-theme', t);
+        localStorage.setItem(THEME_KEY, t);
+        themeBtn.textContent = t === 'paper' ? '深夜模式' : '纸张模式';
+        metaThemeColor.setAttribute('content', t === 'paper' ? '#F7F4EE' : '#1A1D24');
+      }
+
+      themeBtn.addEventListener('click', () => {
+        applyTheme(currentTheme === 'paper' ? 'night' : 'paper');
+      });
+
+      function formatMMSS(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function updateTimerUI() {
+        timerDigits.textContent = formatMMSS(remainingSeconds);
+        const progress = totalSeconds > 0 ? (totalSeconds - remainingSeconds) / totalSeconds : 0;
+        ringProgress.style.strokeDashoffset = String(CIRCUMFERENCE * progress);
+      }
+
+      // Web Audio White Noise Synthesis
+      function stopAmbientSound() {
+        if (fireTimer) {
+          clearInterval(fireTimer);
+          fireTimer = null;
+        }
+        if (noiseNode) {
+          try { noiseNode.stop(); noiseNode.disconnect(); } catch (_) {}
+          noiseNode = null;
+        }
+      }
+
+      function startAmbientSound(mode) {
+        stopAmbientSound();
+        if (mode === 'none') return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const bufferSize = audioCtx.sampleRate * 3;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+
+          // Pink-ish noise for warm rain / fire base
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99765 * b0 + white * 0.0990460;
+            b1 = 0.96300 * b1 + white * 0.2965164;
+            b2 = 0.57000 * b2 + white * 1.0526913;
+            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.06;
+          }
+
+          const src = audioCtx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          if (mode === 'rain') {
+            filter.type = 'lowpass';
+            filter.frequency.value = 1300;
+            gain.gain.value = 0.45;
+          } else {
+            // Fireplace warm rumble + gentle crackle
+            filter.type = 'lowpass';
+            filter.frequency.value = 520;
+            gain.gain.value = 0.52;
+            fireTimer = setInterval(() => {
+              if (!audioCtx || state !== 'running') return;
+              const osc = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(160 + Math.random() * 380, audioCtx.currentTime);
+              g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+              g.gain.linearRampToValueAtTime(0.03, audioCtx.currentTime + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + 0.06);
+              osc.connect(g);
+              g.connect(audioCtx.destination);
+              osc.start();
+              osc.stop(audioCtx.currentTime + 0.07);
+            }, 650);
+          }
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          src.start();
+          noiseNode = src;
+        } catch (_) {}
+      }
+
+      function playFinishChime() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          [523.25, 659.25, 783.99].forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            const t = audioCtx.currentTime + idx * 0.22;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.05, t + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0005, t + 1.8);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 1.85);
+          });
+        } catch (_) {}
+      }
+
+      intentTabs.querySelectorAll('.intent-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state === 'running' || state === 'paused') return;
+          intentTabs.querySelectorAll('.intent-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentIntent = btn.dataset.intent;
+          topicInput.placeholder = currentIntent === 'focus'
+            ? '写下此刻想做的一件事（或留空）'
+            : '今天打算发呆想点什么（或留空）';
+        });
+      });
+
+      durationGrid.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state !== 'idle') return;
+          durationGrid.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedMin = parseInt(btn.dataset.min, 10);
+          totalSeconds = selectedMin * 60;
+          remainingSeconds = totalSeconds;
+          updateTimerUI();
+        });
+      });
+
+      soundGrid.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          soundGrid.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedSound = btn.dataset.sound;
+          if (state === 'running') {
+            startAmbientSound(selectedSound);
+          }
+        });
+      });
+
+      function completeSession() {
+        clearInterval(timerId);
+        timerId = null;
+        stopAmbientSound();
+        playFinishChime();
+
+        state = 'done';
+        timerRingWrap.classList.remove('running');
+        timerStatus.textContent = '已完成';
+
+        const elapsedMin = Math.max(1, Math.round((totalSeconds - remainingSeconds) / 60)) || selectedMin;
+        addTotalMins(elapsedMin);
+
+        const soundLabel = selectedSound === 'rain' ? '窗外细雨' : (selectedSound === 'fire' ? '深夜壁炉' : '纯静音');
+        const intentLabel = currentIntent === 'focus' ? '专注' : '发呆';
+        const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+
+        completedRecord = {
+          intentLabel,
+          minutes: elapsedMin,
+          soundLabel,
+          topic: topicInput.value.trim(),
+          quote,
+          createdAt: new Date()
+        };
+
+        doneQuote.textContent = quote;
+        doneMeta.textContent = `本次${intentLabel} ${elapsedMin} 分钟 · ${soundLabel}`;
+
+        setupControls.style.display = 'none';
+        controlRow.style.display = 'none';
+        topicInput.style.display = 'none';
+        donePanel.classList.add('show');
+      }
+
+      startBtn.addEventListener('click', () => {
+        if (state === 'idle' || state === 'paused') {
+          state = 'running';
+          timerRingWrap.classList.add('running');
+          timerStatus.textContent = currentIntent === 'focus' ? '正在专注…' : '正在发呆…';
+          startBtn.textContent = '暂停';
+          finishEarlyBtn.style.display = 'inline-flex';
+          setupControls.style.opacity = '0.5';
+          startAmbientSound(selectedSound);
+
+          timerId = setInterval(() => {
+            if (remainingSeconds > 0) {
+              remainingSeconds--;
+              updateTimerUI();
+            }
+            if (remainingSeconds <= 0) {
+              completeSession();
+            }
+          }, 1000);
+        } else if (state === 'running') {
+          state = 'paused';
+          clearInterval(timerId);
+          timerId = null;
+          stopAmbientSound();
+          timerRingWrap.classList.remove('running');
+          timerStatus.textContent = '已暂停';
+          startBtn.textContent = '继续';
+        }
+      });
+
+      finishEarlyBtn.addEventListener('click', () => {
+        if (state !== 'running' && state !== 'paused') return;
+        completeSession();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state = 'idle';
+        totalSeconds = selectedMin * 60;
+        remainingSeconds = totalSeconds;
+        updateTimerUI();
+        timerStatus.textContent = '准备好了';
+        startBtn.textContent = '开始';
+        finishEarlyBtn.style.display = 'none';
+        setupControls.style.opacity = '1';
+        setupControls.style.display = 'flex';
+        controlRow.style.display = 'flex';
+        topicInput.style.display = 'block';
+        donePanel.classList.remove('show');
+      });
+
+      // 3:4 Focus Card Canvas
+      function wrapText(ctx, text, maxW) {
+        const lines = [];
+        let line = '';
+        for (const ch of text) {
+          const t = line + ch;
+          if (ctx.measureText(t).width > maxW && line) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = t;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function generateFocusCard(rec) {
+        const W = 1200, H = 1600;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        const isNight = currentTheme === 'night';
+        const d = rec.createdAt;
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const dotDate = `${y}.${m}.${day}`;
+        const dashDate = `${y}-${m}-${day}`;
+        const weekday = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][d.getDay()];
+
+        ctx.fillStyle = isNight ? '#1A1D24' : '#F7F4EE';
+        ctx.fillRect(0, 0, W, H);
+
+        const pad = 76;
+        ctx.fillStyle = isNight ? '#222630' : '#FDFBF7';
+        ctx.fillRect(pad, pad, W - pad * 2, H - pad * 2);
+        ctx.strokeStyle = isNight ? 'rgba(245, 242, 235, 0.16)' : '#E4DDD0';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+
+        const innerL = pad + 88;
+        const innerR = W - pad - 88;
+
+        ctx.fillStyle = isNight ? '#848A96' : '#9B958B';
+        ctx.font = '500 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${dotDate}  ·  ${weekday}`, innerL, pad + 112);
+        ctx.textAlign = 'right';
+        ctx.fillText('SLOW FOCUS', innerR, pad + 112);
+
+        ctx.strokeStyle = isNight ? 'rgba(245,242,235,0.12)' : '#EAE3D6';
+        ctx.beginPath();
+        ctx.moveTo(innerL, pad + 150);
+        ctx.lineTo(innerR, pad + 150);
+        ctx.stroke();
+
+        // Duration Circle
+        const cy = 500;
+        ctx.strokeStyle = isNight ? '#D4A97A' : '#B87D64';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(W / 2, cy, 136, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = isNight ? '#F5F2EB' : '#2C2C2C';
+        ctx.font = '600 84px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${rec.minutes}`, W / 2, cy + 20);
+
+        ctx.fillStyle = isNight ? '#848A96' : '#9B958B';
+        ctx.font = '500 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(`MINUTES · ${rec.intentLabel}`, W / 2, cy + 68);
+
+        // Sound & Topic
+        ctx.fillStyle = isNight ? '#D4A97A' : '#B87D64';
+        ctx.font = '500 26px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        const subText = rec.topic ? `${rec.topic}  ·  ${rec.soundLabel}` : `伴随声音：${rec.soundLabel}`;
+        ctx.fillText(subText, W / 2, cy + 220);
+
+        // Quote
+        ctx.fillStyle = isNight ? '#F5F2EB' : '#2C2C2C';
+        ctx.font = '500 40px "Songti SC", "Noto Serif SC", serif';
+        const lines = wrapText(ctx, rec.quote, W - (pad + 130) * 2);
+        let qy = 980;
+        lines.forEach(line => {
+          ctx.fillText(line, W / 2, qy);
+          qy += 74;
+        });
+
+        // Stamp
+        ctx.save();
+        ctx.translate(W - pad - 150, H - pad - 235);
+        ctx.rotate(-0.14);
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = isNight ? '#D48A73' : '#B85D48';
+        ctx.fillStyle = isNight ? '#D48A73' : '#B85D48';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 78, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 65, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.textAlign = 'center';
+        ctx.font = '600 13px monospace';
+        ctx.fillText('FOCUS TIME', 0, -22);
+        ctx.font = '700 21px "Songti SC", Georgia, serif';
+        ctx.fillText(dotDate, 0, 8);
+        ctx.font = '600 12px monospace';
+        ctx.fillText('STAY CALM', 0, 34);
+        ctx.restore();
+
+        // Footer
+        const fy = H - pad - 102;
+        ctx.strokeStyle = isNight ? 'rgba(245,242,235,0.12)' : '#EAE3D6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 44, fy - 54);
+        ctx.lineTo(W / 2 + 44, fy - 54);
+        ctx.stroke();
+
+        ctx.fillStyle = isNight ? '#848A96' : '#9B958B';
+        ctx.font = '400 22px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('慢半拍日记 · 极简发呆专注钟', W / 2, fy);
+
+        return {
+          dataUrl: canvas.toDataURL('image/png'),
+          filename: `slow-focus-${dashDate}.png`
+        };
+      }
+
+      makeCardBtn.addEventListener('click', () => {
+        if (!completedRecord) return;
+        const { dataUrl } = generateFocusCard(completedRecord);
+        currentDataUrl = dataUrl;
+        posterImg.src = dataUrl;
+        posterModal.classList.add('open');
+      });
+
+      closeModalBtn.addEventListener('click', () => posterModal.classList.remove('open'));
+      posterModal.addEventListener('click', e => {
+        if (e.target === posterModal) posterModal.classList.remove('open');
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        if (!currentDataUrl) return;
+        const d = completedRecord ? completedRecord.createdAt : new Date();
+        const dash = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const a = document.createElement('a');
+        a.href = currentDataUrl;
+        a.download = `slow-focus-${dash}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('专注卡片已保存');
+      });
+
+      // Init
+      applyTheme(currentTheme);
+      statsHeader.textContent = `累计静心 ${getTotalMins()} 分钟`;
+      updateTimerUI();
+    })();
+  </script>
+</body>
+</html>
