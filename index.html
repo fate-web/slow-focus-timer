@@ -582,8 +582,8 @@
       let currentDataUrl = '';
 
       let audioCtx = null;
-      let noiseNode = null;
-      let fireTimer = null;
+      let activeNodes = [];
+      let ambientLoopTimer = null;
 
       const htmlEl = document.documentElement;
       const metaThemeColor = document.getElementById('metaThemeColor');
@@ -653,16 +653,74 @@
         ringProgress.style.strokeDashoffset = String(CIRCUMFERENCE * progress);
       }
 
-      // Web Audio White Noise Synthesis
+      // Web Audio 真实感白噪音合成（无缝循环 + 噪声脉冲模拟雨滴/木柴噼啪）
       function stopAmbientSound() {
-        if (fireTimer) {
-          clearInterval(fireTimer);
-          fireTimer = null;
+        if (ambientLoopTimer) {
+          clearTimeout(ambientLoopTimer);
+          ambientLoopTimer = null;
         }
-        if (noiseNode) {
-          try { noiseNode.stop(); noiseNode.disconnect(); } catch (_) {}
-          noiseNode = null;
+        activeNodes.forEach(node => {
+          try { if (node.stop) node.stop(); } catch (_) {}
+          try { if (node.disconnect) node.disconnect(); } catch (_) {}
+        });
+        activeNodes = [];
+      }
+
+      function createSeamlessNoiseBuffer(ctx, seconds, isBrown) {
+        const len = Math.floor(ctx.sampleRate * seconds);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, lastOut = 0;
+
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          if (isBrown) {
+            lastOut = (lastOut + 0.025 * white) / 1.025;
+            data[i] = lastOut * 2.2;
+          } else {
+            b0 = 0.99765 * b0 + white * 0.0990460;
+            b1 = 0.96300 * b1 + white * 0.2965164;
+            b2 = 0.57000 * b2 + white * 1.0526913;
+            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.08;
+          }
         }
+        // 首尾 0.15s 交叉淡化消除循环接缝咔哒声
+        const fade = Math.min(Math.floor(ctx.sampleRate * 0.15), Math.floor(len / 4));
+        for (let i = 0; i < fade; i++) {
+          const t = i / fade;
+          const a = data[i];
+          const b = data[len - fade + i];
+          data[i] = a * t + b * (1 - t);
+          data[len - fade + i] = b * t + a * (1 - t);
+        }
+        return buf;
+      }
+
+      function triggerNoiseBurst(ctx, freq, q, durationSec, volume) {
+        try {
+          const len = Math.max(64, Math.floor(ctx.sampleRate * durationSec));
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, 2.2);
+            d[i] = (Math.random() * 2 - 1) * env;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = freq;
+          bp.Q.value = q;
+
+          const g = ctx.createGain();
+          g.gain.value = volume;
+
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(ctx.destination);
+          src.start();
+        } catch (_) {}
       }
 
       function startAmbientSound(mode) {
@@ -676,57 +734,93 @@
           }
           if (audioCtx.state === 'suspended') audioCtx.resume();
 
-          const bufferSize = audioCtx.sampleRate * 3;
-          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-          const data = buffer.getChannelData(0);
-
-          // Pink-ish noise for warm rain / fire base
-          let b0 = 0, b1 = 0, b2 = 0;
-          for (let i = 0; i < bufferSize; i++) {
-            const white = Math.random() * 2 - 1;
-            b0 = 0.99765 * b0 + white * 0.0990460;
-            b1 = 0.96300 * b1 + white * 0.2965164;
-            b2 = 0.57000 * b2 + white * 1.0526913;
-            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.06;
-          }
-
+          const isRain = mode === 'rain';
           const src = audioCtx.createBufferSource();
-          src.buffer = buffer;
+          src.buffer = createSeamlessNoiseBuffer(audioCtx, 6, !isRain);
           src.loop = true;
 
-          const filter = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
+          const masterGain = audioCtx.createGain();
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
 
-          if (mode === 'rain') {
-            filter.type = 'lowpass';
-            filter.frequency.value = 1300;
-            gain.gain.value = 0.45;
+          if (isRain) {
+            // 窗外细雨：高通去闷响 + 低通留沙沙雨声 + 阵雨呼吸起伏 + 零星雨滴
+            const hp = audioCtx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 280;
+
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 2400;
+            lp.Q.value = 0.5;
+
+            masterGain.gain.value = 0.34;
+            lfo.frequency.value = 0.14;
+            lfoGain.gain.value = 0.06;
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(masterGain.gain);
+            src.connect(hp);
+            hp.connect(lp);
+            lp.connect(masterGain);
+            masterGain.connect(audioCtx.destination);
+
+            activeNodes.push(src, lfo, hp, lp, masterGain, lfoGain);
+
+            const scheduleRaindrop = () => {
+              if (state !== 'running' || selectedSound !== 'rain') return;
+              triggerNoiseBurst(
+                audioCtx,
+                1900 + Math.random() * 2400,
+                3.5,
+                0.018 + Math.random() * 0.02,
+                0.04 + Math.random() * 0.045
+              );
+              ambientLoopTimer = setTimeout(scheduleRaindrop, 160 + Math.random() * 520);
+            };
+            ambientLoopTimer = setTimeout(scheduleRaindrop, 300);
           } else {
-            // Fireplace warm rumble + gentle crackle
-            filter.type = 'lowpass';
-            filter.frequency.value = 520;
-            gain.gain.value = 0.52;
-            fireTimer = setInterval(() => {
-              if (!audioCtx || state !== 'running') return;
-              const osc = audioCtx.createOscillator();
-              const g = audioCtx.createGain();
-              osc.type = 'triangle';
-              osc.frequency.setValueAtTime(160 + Math.random() * 380, audioCtx.currentTime);
-              g.gain.setValueAtTime(0.001, audioCtx.currentTime);
-              g.gain.linearRampToValueAtTime(0.03, audioCtx.currentTime + 0.01);
-              g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + 0.06);
-              osc.connect(g);
-              g.connect(audioCtx.destination);
-              osc.start();
-              osc.stop(audioCtx.currentTime + 0.07);
-            }, 650);
+            // 深夜壁炉：温暖褐色低频火苗底噪 + 真实木柴短促噼啪声
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 340;
+            lp.Q.value = 0.7;
+
+            masterGain.gain.value = 0.58;
+            lfo.frequency.value = 0.22;
+            lfoGain.gain.value = 0.08;
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(masterGain.gain);
+            src.connect(lp);
+            lp.connect(masterGain);
+            masterGain.connect(audioCtx.destination);
+
+            activeNodes.push(src, lfo, lp, masterGain, lfoGain);
+
+            const scheduleCrackle = () => {
+              if (state !== 'running' || selectedSound !== 'fire') return;
+              triggerNoiseBurst(
+                audioCtx,
+                1600 + Math.random() * 2600,
+                2.2 + Math.random() * 2,
+                0.005 + Math.random() * 0.01,
+                0.09 + Math.random() * 0.12
+              );
+              if (Math.random() < 0.35) {
+                setTimeout(() => {
+                  if (state === 'running' && selectedSound === 'fire') {
+                    triggerNoiseBurst(audioCtx, 2200 + Math.random() * 1800, 2.8, 0.006, 0.07);
+                  }
+                }, 35 + Math.random() * 60);
+              }
+              ambientLoopTimer = setTimeout(scheduleCrackle, 140 + Math.random() * 880);
+            };
+            ambientLoopTimer = setTimeout(scheduleCrackle, 240);
           }
 
-          src.connect(filter);
-          filter.connect(gain);
-          gain.connect(audioCtx.destination);
           src.start();
-          noiseNode = src;
+          lfo.start();
         } catch (_) {}
       }
 
